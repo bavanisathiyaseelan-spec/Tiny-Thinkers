@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>SpectrumPlay</title>
+
+  <!-- AR -->
+  <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/ar.js"></script>
+
+  <style>
+    body { font-family: Arial; text-align: center; }
+    button { padding: 10px; margin: 10px; font-size:18px; }
+  </style>
+</head>
+
+<body>
+
+<h1>SpectrumPlay</h1>
+
+<h2 id="status">Level: 1 | Score: 0</h2>
+
+<!-- HOME -->
+<div id="home">
+  <button onclick="startGame('numbers')">Numbers Game</button>
+  <button onclick="startGame('color')">Color AR</button>
+  <button onclick="startGame('object')">Object AR</button>
+  <button onclick="startGame('emotion')">Emotion AI</button>
+</div>
+
+<!-- GAME AREA -->
+<div id="game"></div>
+
+<script>
+let level = 1;
+let score = 0;
+let currentGame = "";
+
+// 🔊 VOICE
+function speak(text){
+  let msg = new SpeechSynthesisUtterance(text);
+  speechSynthesis.speak(msg);
+}
+
+// 🎮 START GAME
+function startGame(type){
+  currentGame = type;
+  document.getElementById("home").style.display="none";
+  loadLevel();
+}
+
+// 🔁 LEVEL SYSTEM
+function loadLevel(){
+  document.getElementById("status").innerText =
+    "Level: " + level + " | Score: " + score;
+
+  if(currentGame === "numbers") loadNumbers();
+  if(currentGame === "color") loadColor();
+  if(currentGame === "object") loadObject();
+  if(currentGame === "emotion") loadEmotion();
+}
+
+// 🎯 NEXT LEVEL
+function nextLevel(){
+  score++;
+  level++;
+
+  if(level > 50){
+    alert("Game Completed! Final Score: " + score);
+    location.reload();
+  } else {
+    loadLevel();
+  }
+}
+
+// ❌ WRONG
+function wrong(){
+  speak("Try again");
+}
+
+// =========================
+// 🎮 GAME 1: NUMBERS
+// =========================
+function loadNumbers(){
+  let count = Math.min(3 + level, 8);
+  let nums = [];
+
+  for(let i=0;i<count;i++){
+    nums.push(Math.floor(Math.random()*50));
+  }
+
+  let correct = Math.min(...nums);
+
+  let html = "<h2>Select Smallest Number</h2>";
+
+  nums.forEach(n=>{
+    html += `<button onclick="checkNum(${n},${correct})">${n}</button>`;
+  });
+
+  document.getElementById("game").innerHTML = html;
+}
+
+function checkNum(n, correct){
+  if(n === correct){
+    speak("Good job!");
+    nextLevel();
+  } else wrong();
+}
+
+// =========================
+// 🎨 GAME 2: COLOR AR
+// =========================
+function loadColor(){
+  let colors = ["red","blue","green","yellow"];
+  let target = colors[Math.floor(Math.random()*colors.length)];
+
+  document.getElementById("game").innerHTML = `
+    <h2>Find Color: ${target}</h2>
+    <a-scene embedded arjs>
+      <a-marker preset="hiro">
+        <a-box color="${target}" position="0 0.5 0"></a-box>
+      </a-marker>
+      <a-entity camera></a-entity>
+    </a-scene>
+    <button onclick="correct()">Found</button>
+  `;
+}
+
+function correct(){
+  speak("Excellent!");
+  nextLevel();
+}
+
+// =========================
+// 🧸 GAME 3: OBJECT AR
+// =========================
+function loadObject(){
+  let objects = ["box","sphere","cone"];
+  let target = objects[Math.floor(Math.random()*objects.length)];
+
+  let shape = "";
+
+  if(target==="box") shape = "<a-box color='blue'></a-box>";
+  if(target==="sphere") shape = "<a-sphere color='green'></a-sphere>";
+  if(target==="cone") shape = "<a-cone color='red'></a-cone>";
+
+  document.getElementById("game").innerHTML = `
+    <h2>Identify Object: ${target}</h2>
+    <a-scene embedded arjs>
+      <a-marker preset="hiro">
+        ${shape}
+      </a-marker>
+      <a-entity camera></a-entity>
+    </a-scene>
+    <button onclick="correct()">Correct</button>
+  `;
+}
+
+// =========================
+// 😊 GAME 4: EMOTION AI
+// =========================
+function loadEmotion(){
+  document.getElementById("game").innerHTML = `
+    <h2>Show Happy Face 😊</h2>
+    <video id="cam" autoplay width="300"></video>
+    <br><button onclick="detectEmotion()">Done</button>
+  `;
+
+  navigator.mediaDevices.getUserMedia({video:true})
+    .then(stream=>{
+      document.getElementById("cam").srcObject = stream;
+    });
+
+  speak("Show happy face");
+}
+
+function detectEmotion(){
+  // (Demo logic)
+  let success = Math.random() > 0.3;
+
+  if(success){
+    speak("Nice expression!");
+    nextLevel();
+  } else {
+    wrong();
+  }
+}
+
+</script>
+
+</body>
+</html>
